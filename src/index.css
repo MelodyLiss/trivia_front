@@ -8,6 +8,9 @@
         "main"
         "footer";
     min-height: 100dvh;
+
+    background-color: #44445f;
+
 }
 
 header {
