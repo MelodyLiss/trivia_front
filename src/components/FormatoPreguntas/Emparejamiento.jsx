@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
 import { QuizLayout } from '../../layouts/QuizLayout.jsx'
-import { QuestionFeedback } from './QuestionFeedback.jsx'
 
 export const Emparejamiento = ({
     pregunta = "Arrastra las alternativas a los conceptos correspondientes",
-    conceptosIzquierda = ["Capital de Francia", "Río más largo", "Planeta rojo"],
-    conceptosDerecha = ["París", "Amazonas", "Marte"],
-    emparejamientosCorrectos = { "Capital de Francia": "París", "Río más largo": "Amazonas", "Planeta rojo": "Marte" },
+    pares = null,
+    conceptosIzquierda: propsIzquierda = ["Capital de Francia", "Río más largo", "Planeta rojo"],
+    conceptosDerecha: propsDerecha = ["París", "Amazonas", "Marte"],
+    emparejamientosCorrectos: propsCorrectos = { "Capital de Francia": "París", "Río más largo": "Amazonas", "Planeta rojo": "Marte" },
     explicacion = "Aquí se muestran los emparejamientos correctos entre los conceptos y sus alternativas.",
     onAnswer,
     onNext,
@@ -15,16 +15,42 @@ export const Emparejamiento = ({
     score = 0,
     temaTitle = "Emparejamiento"
 }) => {
+    // Derivar estados a partir de 'pares' (formato JSON de SQL) si existe
+    const [conceptosIzquierda, setConceptosIzquierda] = useState(propsIzquierda)
+    const [conceptosDerecha, setConceptosDerecha] = useState(propsDerecha)
+    const [emparejamientosCorrectos, setEmparejamientosCorrectos] = useState(propsCorrectos)
+
     const [emparejamientos, setEmparejamientos] = useState({})
     const [draggedItem, setDraggedItem] = useState(null)
     const [mostrarResultado, setMostrarResultado] = useState(false)
 
-    // Reset state when question changes
+    // Setup arrays form 'pares'
     useEffect(() => {
+        if (pares && pares.length > 0) {
+            // Izquierda: Descripciones largas (drop zone)
+            const izq = pares.map(p => p.respuesta);
+            // Derecha: Conceptos cortos (draggables) y barajarlos
+            const der = [...pares.map(p => p.concepto)].sort(() => Math.random() - 0.5);
+            // Mapeo correcto (izquierda -> derecha)
+            const corr = {};
+            pares.forEach(p => {
+                corr[p.respuesta] = p.concepto;
+            });
+
+            setConceptosIzquierda(izq);
+            setConceptosDerecha(der);
+            setEmparejamientosCorrectos(corr);
+        } else {
+            setConceptosIzquierda(propsIzquierda);
+            setConceptosDerecha(propsDerecha);
+            setEmparejamientosCorrectos(propsCorrectos);
+        }
+
+        // Reset game state
         setEmparejamientos({})
         setMostrarResultado(false)
         setDraggedItem(null)
-    }, [pregunta])
+    }, [pregunta, pares])
 
     const handleDragStart = (item) => {
         if (mostrarResultado) return
@@ -83,20 +109,20 @@ export const Emparejamiento = ({
 
         if (!mostrarResultado) {
             return `
-                p-6 rounded-xl border-3 border-dashed
+                p-6 rounded-xl border-2 border-dashed
                 transition-all duration-300
-                ${isDragOver ? 'border-blue-400 bg-blue-50 scale-105' : 'border-gray-300 bg-gray-50'}
-                ${emparejado ? 'border-blue-500 bg-blue-100' : ''}
+                ${isDragOver ? 'border-indigo-400 bg-indigo-50 shadow-md scale-105' : 'border-slate-300 bg-slate-50'}
+                ${emparejado ? 'border-indigo-500 bg-indigo-100 shadow-sm' : ''}
             `
         }
 
         if (emparejado) {
             return esCorrecto
-                ? 'p-6 rounded-xl border-3 border-green-500 bg-green-100'
-                : 'p-6 rounded-xl border-3 border-red-500 bg-red-100'
+                ? 'p-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 font-bold shadow-md'
+                : 'p-6 rounded-xl border-2 border-rose-500 bg-rose-50 font-bold shadow-inner opacity-80'
         }
 
-        return 'p-6 rounded-xl border-3 border-gray-200 bg-gray-50'
+        return 'p-6 rounded-xl border-2 border-slate-200 bg-slate-50 opacity-60'
     }
 
     const getCorrectMatchesCount = () => {
@@ -119,15 +145,20 @@ export const Emparejamiento = ({
             showNextButton={mostrarResultado}
             isLastQuestion={questionNumber === totalQuestions}
         >
-            <div className="p-6 pb-10 gap-6">
-                <h1 className="text-2xl font-bold mb-8 text-center text-gray-800">
+            <div className="p-5 pb-6">
+                <h1 className="text-xl font-bold mb-5 text-center text-slate-800 leading-relaxed">
                     {pregunta}
                 </h1>
 
                 {/* Concepts on top */}
-                <div className="mb-8">
-                    <h3 className="text-lg font-semibold text-gray-700 mb-4 text-center">Conceptos</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="mb-5">
+                    <div className={`grid gap-4 ${
+                        conceptosIzquierda.length <= 2 ? 'grid-cols-2' 
+                        : conceptosIzquierda.length <= 3 ? 'grid-cols-3' 
+                        : conceptosIzquierda.length <= 4 ? 'grid-cols-2' 
+                        : conceptosIzquierda.length <= 6 ? 'grid-cols-3' 
+                        : 'grid-cols-4'
+                    }`}>
                         {conceptosIzquierda.map((concepto, index) => (
                             <div
                                 key={index}
@@ -135,18 +166,18 @@ export const Emparejamiento = ({
                                 onDrop={() => handleDrop(concepto)}
                                 className={`
                                     ${getDropZoneClassName(concepto)}
-                                    text-center font-medium text-gray-800
-                                    flex items-center justify-center min-h-[80px]
+                                    text-center font-medium text-slate-800
+                                    flex flex-col items-center justify-center min-h-[100px]
                                 `}
                             >
                                 {emparejamientos[concepto] || (
-                                    <span className="text-gray-400">
+                                    <span className="text-slate-400 text-sm mb-2 rounded border border-dashed border-slate-300 px-4 py-2 w-full max-w-[200px]">
                                         Arrastra aquí
                                     </span>
                                 )}
 
                                 {/* Always show the concept */}
-                                <div className="mt-1 text-sm text-gray-600">
+                                <div className="mt-3 text-sm font-semibold text-slate-600 bg-white/70 px-3 py-1 rounded w-full">
                                     {concepto}
                                 </div>
                             </div>
@@ -155,22 +186,22 @@ export const Emparejamiento = ({
                 </div>
 
                 {/* Alternatives below */}
-                <div className="mb-8">
-                    <h3 className="text-lg font-semibold text-gray-700 mb-4 text-center">Alternativas</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="mb-5 bg-slate-100/50 p-4 rounded-2xl border border-slate-100">
+                    <h3 className="text-lg font-bold text-slate-700 mb-4 text-center">Alternativas</h3>
+                    <div className="flex flex-wrap justify-center gap-4">
                         {conceptosDerecha.map((concepto, index) => (
                             <div
                                 key={index}
                                 draggable
                                 onDragStart={() => handleDragStart(concepto)}
                                 className={`
-                                    p-4 rounded-lg border-2 border-gray-300 bg-white
-                                    transition-all duration-300 shadow-md hover:shadow-lg
+                                    py-3 px-5 rounded-xl border border-slate-200 bg-white
+                                    transition-all duration-300 shadow-sm hover:shadow
                                     ${getConceptoClassName(concepto)}
                                 `}
                             >
-                                <div className="flex items-center justify-center">
-                                    <span className="mr-2">📋</span>
+                                <div className="flex items-center justify-center font-semibold text-indigo-700">
+                                    <span className="mr-2 opacity-50 cursor-grab active:cursor-grabbing">✥</span>
                                     {concepto}
                                 </div>
                             </div>
@@ -200,22 +231,33 @@ export const Emparejamiento = ({
 
                 {/* Results display */}
                 {mostrarResultado && (
-                    <div className="text-center mb-6">
-                        <div className="inline-block bg-indigo-100 rounded-lg p-4">
-                            <p className="text-lg font-semibold text-indigo-800">
-                                Emparejamientos correctos: <span className="text-2xl font-bold">{getCorrectMatchesCount()}</span> de {conceptosIzquierda.length}
-                            </p>
+                    <div className="mb-4">
+                        <div className="text-center mb-3">
+                            <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold
+                                ${getCorrectMatchesCount() === conceptosIzquierda.length
+                                    ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                    : 'bg-rose-100 text-rose-700 border border-rose-200'}
+                            `}>
+                                Emparejamientos correctos: {getCorrectMatchesCount()} de {conceptosIzquierda.length}
+                            </span>
+                        </div>
+
+                        {/* Correct pairings list */}
+                        <div className="bg-slate-50 rounded-lg p-3 border border-slate-200 text-sm max-w-lg mx-auto">
+                            <p className="font-semibold text-slate-700 mb-2">📋 Orden correcto:</p>
+                            <div className="space-y-1.5">
+                                {Object.entries(emparejamientosCorrectos).map(([izq, der], i) => (
+                                    <div key={i} className="flex items-center gap-2 text-slate-600">
+                                        <span className="font-medium text-slate-800">{der}</span>
+                                        <span className="text-slate-400">→</span>
+                                        <span className="text-slate-500">{izq}</span>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 )}
 
-                {/* Question feedback component */}
-                <QuestionFeedback
-                    isCorrect={getCorrectMatchesCount() === conceptosIzquierda.length}
-                    explicacion={explicacion}
-                    imagenExplicacion={null}
-                    showFeedback={mostrarResultado}
-                />
             </div>
         </QuizLayout>
     )

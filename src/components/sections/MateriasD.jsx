@@ -1,51 +1,76 @@
-
+import { useState, useEffect } from "react"
 import { ButtonS } from "../ux/ButtonS"
 import { useNavigate } from "react-router-dom"
+import { API_BASE_URL } from "../../config/api.js"
 
 export const MateriasD = () => {
     const navigate = useNavigate()
+    const [materias, setMaterias] = useState([])
+    const [loading, setLoading] = useState(true)
 
-    const materias = [
-        "Matemáticas",
-        "Ciencias",
-        "Historia",
-        "Geografía",
-        "Literatura",
-        "Arte",
-        "Inglés"
-    ]
+    useEffect(() => {
+        const fetchMaterias = async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/materias`)
+                const result = await response.json()
+                if (result.status === 200 && Array.isArray(result.data)) {
+                    setMaterias(result.data) // Guardamos el objeto completo { nombre, color, etc }
+                }
+            } catch (error) {
+                console.error("Error al obtener las materias del servidor:", error)
+            } finally {
+                setLoading(false)
+            }
+        }
+        fetchMaterias()
+    }, [])
 
-    const handleMateriaClick = (materia) => {
-        navigate(`/materia/${encodeURIComponent(materia)}`)
+    const handleMateriaClick = (materiaNombre) => {
+        navigate(`/materia/${encodeURIComponent(materiaNombre)}`)
     }
 
+    const pastelColors = [
+        "bg-yellow-200 text-gray-800 hover:bg-yellow-300",
+        "bg-green-200 text-gray-800 hover:bg-green-300",
+        "bg-pink-200 text-gray-800 hover:bg-pink-300",
+        "bg-blue-200 text-gray-800 hover:bg-blue-300",
+        "bg-orange-200 text-gray-800 hover:bg-orange-300",
+        "bg-teal-200 text-gray-800 hover:bg-teal-300",
+        "bg-red-200 text-gray-800 hover:bg-red-300"
+    ]
+
     return (
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-white/50">
+        <div className="bg-[#f4f1ea] rounded-xl p-8 shadow-[10px_10px_15px_rgba(0,0,0,0.3)] border-2 border-[#d0c8b0] relative transform -rotate-1">
+            {/* Tape effect on top */}
+            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 w-24 h-8 bg-gray-200 opacity-60 rotate-2 shadow-sm"></div>
+
             <div className="text-center mb-8">
-                <h2 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">
-                    Estudia por materias
+                <h2 className="text-5xl font-caveat font-bold text-gray-800 mb-2">
+                    Materias disponibles
                 </h2>
-                <p className="text-gray-600 text-lg">
+                {/* <p className="text-gray-600 text-xl font-hand">
                     Elige tu área de interés y comienza a explorar
-                </p>
+                </p> */}
             </div>
 
-            <div className="flex flex-wrap gap-4 justify-center">
-                {materias.map((materia, index) => (
-                    <ButtonS
-                        key={index}
-                        children={materia}
-                        className={`bg-gradient-to-r hover:shadow-lg text-white font-medium ${index === 0 ? 'from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600' :
-                                index === 1 ? 'from-green-400 to-green-500 hover:from-green-500 hover:to-green-600' :
-                                    index === 2 ? 'from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600' :
-                                        index === 3 ? 'from-red-400 to-red-500 hover:from-red-500 hover:to-red-600' :
-                                            index === 4 ? 'from-purple-400 to-purple-500 hover:from-purple-500 hover:to-purple-600' :
-                                                index === 5 ? 'from-pink-400 to-pink-500 hover:from-pink-500 hover:to-pink-600' :
-                                                    'from-indigo-400 to-indigo-500 hover:from-indigo-500 hover:to-indigo-600'
-                            }`}
-                        onClick={() => handleMateriaClick(materia)}
-                    />
-                ))}
+            <div className="flex flex-wrap gap-4 justify-center min-h-[60px] items-center">
+                {loading ? (
+                    <p className="text-gray-600 font-hand text-2xl font-bold italic animate-pulse">Cargando materias desde la base de datos...</p>
+                ) : materias.length > 0 ? (
+                    materias.map((materia, index) => {
+                        const btnColorInfo = materia.color ? materia.color : pastelColors[index % pastelColors.length];
+                        return (
+                            <ButtonS
+                                key={materia.id || index}
+                                children={materia.nombre}
+                                className={`font-school text-xl shadow-md transform rotate-${index % 2 === 0 ? '2' : '-1'} ${btnColorInfo} transition-transform hover:scale-105`}
+                                onClick={() => handleMateriaClick(materia.nombre)}
+                            />
+                        )
+                    })
+                ) : (
+                    <p className="text-gray-600 font-hand text-2xl font-bold italic">No hay materias disponibles</p>
+                )}
             </div>
         </div>
     )

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { ButtonS } from '../ux/ButtonS.jsx'
 import { QuizLayout } from '../../layouts/QuizLayout.jsx'
 import { QuestionFeedback } from './QuestionFeedback.jsx'
 
@@ -42,18 +41,18 @@ export const PreguntasAlternativas = ({
 
     const getAlternativaClassName = (index) => {
         if (!mostrarResultado) {
-            return 'bg-amber-50 hover:bg-lime-200 border-gray-300 cursor-pointer'
+            return 'bg-white hover:bg-indigo-50 border-slate-200 cursor-pointer shadow-sm hover:shadow hover:border-indigo-300 transform transition-transform hover:-translate-y-1'
         }
 
         if (esCorrecta(index)) {
-            return 'bg-green-100 border-green-500 text-green-800'
+            return 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold shadow-md ring-2 ring-emerald-200'
         }
 
         if (esSeleccionada(index) && !esCorrecta(index)) {
-            return 'bg-red-100 border-red-500 text-red-800'
+            return 'bg-rose-50 border-rose-500 text-rose-800 font-bold shadow-inner opacity-80'
         }
 
-        return 'bg-gray-50 border-gray-200 text-gray-500'
+        return 'bg-slate-50 border-slate-200 text-slate-400 opacity-50 cursor-not-allowed'
     }
 
     const getResultMessage = () => {
@@ -84,22 +83,22 @@ export const PreguntasAlternativas = ({
             showNextButton={mostrarResultado}
             isLastQuestion={questionNumber === totalQuestions}
         >
-            <div className="p-6 pb-10 gap-6">
-                <h1 className="text-2xl font-bold mb-4 text-center text-gray-800">
+            <div className="p-5 pb-6">
+                <h1 className="text-xl font-bold mb-5 text-center text-slate-800 leading-relaxed">
                     {pregunta}
                 </h1>
 
                 {/* Alternatives grid */}
-                <div className="grid grid-cols-2 gap-4 w-full max-w-2xl mx-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-2xl mx-auto">
                     {alternativas.map((alternativa, index) => (
                         <div
                             key={index}
                             onClick={() => handleSeleccion(index)}
                             className={`
-                                p-4 rounded-lg text-lg font-medium border-2 border-dashed
-                                transition-all duration-300 ease-in-out
+                                p-3.5 rounded-xl text-base border-2 
+                                transition-all duration-300 ease-in-out flex items-center justify-center text-center
                                 ${getAlternativaClassName(index)}
-                                ${!mostrarResultado ? 'cursor-pointer hover:shadow-md' : 'cursor-not-allowed'}
+                                ${mostrarResultado ? 'cursor-not-allowed' : ''}
                             `}
                         >
                             {alternativa}
